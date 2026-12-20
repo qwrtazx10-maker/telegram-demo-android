@@ -1,43 +1,66 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Download project
-        uses: actions/checkout@v4
+steps:
+  - name: Download project
+    uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
 
-     
-      - name: Extract project ZIP
-        run: |
-          unzip -q TelegramDemoAndroid_CloudBuild.zip -d project
+  - name: Extract project ZIP
+    run: |
+      unzip -q TelegramDemoAndroid_CloudBuild.zip -d project
 
-      - name: Build APK
-        run: |
-          cd project/TelegramDemoAndroid
-          gradle assembleDebug
+  - name: Fix Java and Kotlin targets
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TelegramDemo-APK
-          path: project/TelegramDemoAndroid/app/build/outputs/apk/debug/app-debug.apk
- 
+      file = Path("project/TelegramDemoAndroid/app/build.gradle.kts")
+      text = file.read_text()
+
+      text = text.replace(
+          "    compileSdk = 35",
+          """    compileSdk = 35
+
+          compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+
+          kotlinOptions {
+              jvmTarget = "17"
+          }"""
+      )
+
+      file.write_text(text)
+      PY
+
+  - name: Build APK
+    run: |
+      cd project/TelegramDemoAndroid
+      gradle assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: TelegramDemo-APK
+      path: project/TelegramDemoAndroid/app/build/outputs/apk/debug/app-debug.apk
