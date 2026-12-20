@@ -40,3 +40,4 @@ jobs:
         with:
           name: TelegramDemo-APK
           path: project/TelegramDemoAndroid/app/build/outputs/apk/debug/app-debug.apk
+ 
